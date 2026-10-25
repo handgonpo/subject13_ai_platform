@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>교과 13 · 2일차 PostgreSQL 기록 조회</title>
+  <style>
+    body {font-family: system-ui, sans-serif; max-width: 1050px; margin: 30px auto; padding: 0 16px; color: #213248;}
+    section {border: 1px solid #cfd7e1; border-radius: 12px; padding: 18px; margin-top: 14px;}
+    table {width: 100%; border-collapse: collapse;}
+    th,td {border-bottom: 1px solid #e0e4eb; padding: 8px; text-align: left;}
+    th {background: #f6f8fb;}
+    pre {background: #f5f7fa; padding: 14px; overflow-x: auto; white-space: pre-wrap;}
+    select,button {font: inherit; padding: 7px;}
+    .note {color: #586779;} .ok {color: #14743a;} .ng {color: #ae2838;} .unknown {color: #8c6513;}
+  </style>
+</head>
+<body>
+  <h1>교과 13 · PostgreSQL 검사 기록</h1>
+  <p class="note">2일차: 1일차 기록을 PostgreSQL로 옮겨 조회합니다. 카메라·AI 모델의 새로운 추론은 수행하지 않습니다.</p>
+  <p><a href="/">1일차 JSON 파일 조회 화면</a> · <a href="/docs">Swagger API 문서</a></p>
+  <section>
+    <label for="task">결과 선택:</label>
+    <select id="task"><option value="">전체</option><option value="inspection">제조 OCR 검사</option><option value="action">동작인식</option></select>
+    <button id="load">DB 기록 조회</button>
+    <p id="summary">DB 결과를 불러오는 중입니다.</p>
+    <p id="error" role="alert" class="ng"></p>
+  </section>
+  <section>
+    <h2>PostgreSQL 이벤트</h2>
+    <table><thead><tr><th>종류</th><th>입력</th><th>예측</th><th>판정</th><th>상세</th></tr></thead><tbody id="events"></tbody></table>
+  </section>
+  <section><h2>선택한 이벤트 JSON</h2><pre id="detail">'DB JSON 보기'를 누르세요.</pre></section>
+  <script>
+    const task = document.getElementById('task');
+    const rows = document.getElementById('events');
+    const detail = document.getElementById('detail');
+    const summary = document.getElementById('summary');
+    const error = document.getElementById('error');
+
+    async function loadRecords() {
+      error.textContent = '';
+      rows.replaceChildren();
+      detail.textContent = "'DB JSON 보기'를 누르세요.";
+      try {
+        const suffix = task.value ? '?task=' + encodeURIComponent(task.value) : '';
+        const [eventsResponse, summaryResponse] = await Promise.all([
+          fetch('/api/v1/db/events' + suffix), fetch('/api/v1/db/summary')
+        ]);
+        if (!eventsResponse.ok || !summaryResponse.ok) throw new Error('DB API 응답을 확인하세요.');
+        const events = await eventsResponse.json();
+        const counts = await summaryResponse.json();
+        summary.textContent = `DB 전체 ${counts.total}건 · OK ${counts.by_decision.OK}건 · NG ${counts.by_decision.NG}건 · UNKNOWN ${counts.by_decision.UNKNOWN}건`;
+        for (const event of events) {
+          const tr = document.createElement('tr');
+          for (const value of [event.task, event.input_ref, event.predicted_label ?? '미기록', event.decision]) {
+            const td = document.createElement('td');
+            td.textContent = value;
+            if (value === event.decision) td.className = value.toLowerCase();
+            tr.append(td);
+          }
+          const td = document.createElement('td');
+          const button = document.createElement('button');
+          button.textContent = 'DB JSON 보기';
+          button.addEventListener('click', () => {
+            detail.textContent = JSON.stringify(event, null, 2);
+          });
+          td.append(button);
+          tr.append(td);
+          rows.append(tr);
+        }
+      } catch (ex) {
+        error.textContent = `조회 실패: ${ex.message}`;
+      }
+    }
+    document.getElementById('load').addEventListener('click', loadRecords);
+    loadRecords();
+  </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>교과 13 · 기존 AI 결과 통합</title>
+  <style>
+    body {font-family: system-ui, sans-serif; max-width: 1020px; margin: 30px auto; padding: 0 16px; color: #213248;}
+    .box {border: 1px solid #cfd7e1; border-radius: 12px; padding: 18px; margin-top: 14px;}
+    table {width: 100%; border-collapse: collapse;}
+    th, td {border-bottom: 1px solid #e1e5ed; padding: 9px; text-align: left; vertical-align: top;}
+    th {background: #f5f7fa;}
+    select, button {font: inherit; padding: 7px 10px;}
+    button {cursor: pointer;}
+    pre {background: #f5f7fa; padding: 14px; overflow-x: auto; white-space: pre-wrap;}
+    .ok {color: #14743a; font-weight: bold;}
+    .ng {color: #ae2838; font-weight: bold;}
+    .unknown {color: #8c6513; font-weight: bold;}
+    .note {color: #59677a; font-size: 0.94rem;}
+  </style>
+</head>
+<body>
+  <h1>교과 13 · 공통 AI 플랫폼</h1>
+  <p><strong>1일차 — 교과 9·10의 실제 저장 결과 조회</strong></p>
+  <p class="note">이 화면은 과거에 실행해 저장한 검사·동작인식 결과를 재사용합니다.
+    지금 카메라나 AI 모델을 새로 실행하는 실시간 추론 화면은 아닙니다.</p>
+  <div class="box">
+    <label for="task">결과 종류:</label>
+    <select id="task">
+      <option value="">전체</option>
+      <option value="inspection">교과 9 · OCR 검사</option>
+      <option value="action">교과 10 · 동작인식</option>
+    </select>
+    <button id="load">기록 불러오기</button>
+    <p id="summary">결과를 불러오는 중입니다.</p>
+    <p id="error" role="alert" class="ng"></p>
+  </div>
+  <div class="box">
+    <h2>저장된 AI 결과</h2>
+    <table>
+      <thead><tr><th>교과</th><th>입력</th><th>예측</th><th>최종 판정</th><th>상세</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+  </div>
+  <div class="box">
+    <h2>선택한 결과의 공통 JSON</h2>
+    <pre id="detail">표에서 'JSON 보기'를 누르세요.</pre>
+  </div>
+  <script>
+    const task = document.getElementById("task");
+    const body = document.getElementById("events");
+    const detail = document.getElementById("detail");
+    const summary = document.getElementById("summary");
+    const error = document.getElementById("error");
+
+    async function loadEvents() {
+      error.textContent = "";
+      body.replaceChildren();
+      detail.textContent = "표에서 'JSON 보기'를 누르세요.";
+      try {
+        const query = task.value ? `?task=${encodeURIComponent(task.value)}` : "";
+        const [response, summaryResponse] = await Promise.all([
+          fetch(`/api/v1/events${query}`), fetch("/api/v1/summary")
+        ]);
+        if (!response.ok || !summaryResponse.ok) throw new Error("API 응답을 확인하세요.");
+        const events = await response.json();
+        const counts = await summaryResponse.json();
+        summary.textContent = `전체 ${counts.total}건 · OK ${counts.by_decision.OK}건 · ` +
+          `NG ${counts.by_decision.NG}건 · UNKNOWN ${counts.by_decision.UNKNOWN}건`;
+        for (const event of events) {
+          const tr = document.createElement("tr");
+          for (const value of [event.task, event.input_ref, event.predicted_label ?? "미기록", event.decision]) {
+            const td = document.createElement("td");
+            td.textContent = value;
+            if (value === event.decision) td.className = value.toLowerCase();
+            tr.append(td);
+          }
+          const cell = document.createElement("td");
+          const button = document.createElement("button");
+          button.textContent = "JSON 보기";
+          button.addEventListener("click", () => {
+            detail.textContent = JSON.stringify(event, null, 2);
+          });
+          cell.append(button);
+          tr.append(cell);
+          body.append(tr);
+        }
+      } catch (ex) {
+        error.textContent = `데이터를 불러오지 못했습니다: ${ex.message}`;
+      }
+    }
+    document.getElementById("load").addEventListener("click", loadEvents);
+    loadEvents();
+  </script>
+</body>
+</html>
