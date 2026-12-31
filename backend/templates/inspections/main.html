@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}엄마 페이지{% endblock %}
+
+{% block content %}
+
+<!-- ==================== 상단 바 : 로그인 / 로그인 후 ==================== -->
+<!-- (변경) 로그인 영역을 오른쪽 위 한 줄로 옮김. ID · class · style 은 원본 그대로 -->
+<header class="topbar">
+
+    <!-- M3 · M4 로그인 전 : ID / PW 입력 -->
+    <div id="loginBox" class="auth-box">
+        <input type="text" id="usernameInput" placeholder="ID" autocomplete="username">
+        <input type="password" id="passwordInput" placeholder="PW" autocomplete="current-password">
+
+        <div class="button-row">
+            <!-- M3 회원가입 -->
+            <button type="button" id="signupBtn" class="btn btn-small">회원가입</button>
+            <!-- M4 로그인 -->
+            <button type="button" id="loginBtn" class="btn btn-small btn-primary">로그인</button>
+        </div>
+    </div>
+
+    <!-- 로그인 후 : 사용자 정보 + 로그아웃 -->
+    <div id="userBox" class="auth-box" style="display: none;">
+        <p><strong id="userNameText"></strong> 님 로그인 중</p>
+        <p id="sessionTimerText" class="session-timer"></p>
+        <!-- 공통 상단 메뉴 : SCR-02 내 검사 이력으로 이동 (로그인 후에만 보임) -->
+        <a href="/history/" id="historyLink" class="btn btn-small">내 이력</a>
+        <!-- 공통 상단 메뉴 : SCR-03 대시보드 (관리자 is_staff 에게만 보임, auth.js 가 켬) -->
+        <a href="/dashboard/" id="dashboardLink" class="btn btn-small" style="display: none;">대시보드</a>
+        <button type="button" id="logoutBtn" class="btn btn-small">로그아웃</button>
+    </div>
+</header>
+
+<section class="desktop">
+
+    <!-- ==================== 왼쪽 : 이미지 + 버튼 ==================== -->
+    <div class="left-area card">
+
+        <!-- M1 컨베이어 벨트 사진이 들어오는 자리 -->
+        <div class="image-box" id="imageBox">
+            <p id="imagePlaceholderText" class="muted">이미지를 불러와 주세요</p>
+            <img id="imagePreviewImg" class="image-preview" alt="입력 이미지" style="display: none;">
+        </div>
+        <p id="fileNameText" class="file-name muted"></p>
+
+        <!-- (변경) 버튼 줄을 이미지 바로 아래 오른쪽 정렬로 -->
+        <div class="button-row toolbar">
+            <!-- M5 파일 불러오기 (실제 파일 선택창은 숨겨두고 버튼으로 엶) -->
+            <input type="file" id="imageInput" accept="image/*" hidden>
+            <button type="button" id="fileBtn" class="btn">파일 불러오기</button>
+
+            <!-- 카메라 촬영 버튼 : PC 에 연결된 카메라로 찍고 바로 검사 (로그인 전에는 비활성) -->
+            <button type="button" id="cameraBtn" class="btn" disabled>카메라 촬영</button>
+
+            <!-- M2 AI 추론 버튼 (로그인 전에는 비활성) -->
+            <button type="button" id="inferBtn" class="btn btn-primary" disabled>AI 추론</button>
+        </div>
+        <p id="inferHintText" class="hint">로그인 후 AI 추론을 사용할 수 있습니다.</p>
+    </div>
+
+    <!-- ==================== 오른쪽 : 벨트 상태 + 검사 결과 ==================== -->
+    <div class="right-area">
+
+        <!-- 컨베이어 벨트 가동 · 정지 (S4 쓰러짐이면 정지, 라즈베리파이 화면과 같은 상태) -->
+        <div class="belt-box card" id="beltBox" data-state="UNKNOWN">
+            <h2>컨베이어 벨트</h2>
+            <div class="belt-lamps">
+                <span class="belt-lamp lamp-run">가동</span>
+                <span class="belt-lamp lamp-stop">정지</span>
+            </div>
+            <!-- 로그인 전 · 연결 실패일 때만 글자가 나옴 -->
+            <span id="beltNoteText" class="belt-note muted" role="status">로그인 필요</span>
+            <!-- 재가동 : 정지 중에 관리자(is_staff)에게만 보임 -->
+            <button type="button" id="beltResumeBtn" class="btn btn-small btn-primary" style="display: none;">재가동</button>
+        </div>
+
+        <!-- 추론 결과 (피그마에는 없지만 결과를 보여줄 자리) -->
+        <div class="result-box card">
+            <h2>검사 결과</h2>
+            <div id="resultBox">
+                <p class="muted">이미지를 불러온 뒤 AI 추론 버튼을 눌러주세요.</p>
+            </div>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/auth.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/belt.js' %}"></script>
+{% endblock %}
