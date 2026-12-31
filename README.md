@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# KIMCHI VISION AI
+# Vision – AI 기반 컨베이어벨트 이물 검출 및  통합 관제 플랫폼 · Jetson 추론과 Raspberry Pi IoT
 
 ### Industrial Vision AI & Edge Intelligence Platform
 
